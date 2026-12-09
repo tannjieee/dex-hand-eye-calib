@@ -1,0 +1,100 @@
+name: revo3_dual_camera_replay
+description: >
+  End-to-end dual-camera calibration pipeline (BrainCo Revo3 Ultra21 Right):
+    Stage 1: Offline MuJoCo collision safety preflight (24 poses)
+    Stage 2: Hikrobot MVS (1440x1080) 24-pose joint_full -> solves 6-DoF T_bc + 21-DoF dq_0
+    Stage 3: Intel RealSense D405 RGB-D extrinsics_only -> auto-inherits @stage:hikrobot_joint_zeros.dq_0
+    Stage 4: Zero-retrain out-of-sample cross-validation on independent 8-pose D405 dataset
+  Set `DEX_CALIB_DATA_ROOT` for dataset replay, or switch `source: active` (with `--yes-move-hand`) for live capture.
+
+hand:
+  spec: revo3_right
+  driver: revo3_sdk
+
+stages:
+  - id: preflight_safety
+    kind: safety_check
+    capture:
+      poses: revo3_right_zeros_24
+      min_clearance_mm: 5.0
+    enforce_gates: true
+
+  - id: hikrobot_joint_zeros
+    kind: calibrate
+    description: High-resolution Hikrobot MVS 27-DoF joint calibration (extrinsics + 21-DoF dq_0).
+    capture:
+      source: reuse_dataset
+      dataset: ${DEX_CALIB_DATA_ROOT:-./runs}/hikrobot_24pose/dataset.json
+      camera: hikrobot
+      camera_config: ../cameras/hikrobot_cs016.yaml
+      poses: revo3_right_zeros_24
+      min_clearance_mm: 5.0
+    solve:
+      mode: joint_full
+      global_init: true
+      use_depth: false
+      run_ablations: true
+      check_repeatability: true
+    gates:
+      max_train_palm_med_px: 1.0
+      max_train_fing_med_px: 1.2
+      max_val_palm_med_px: 1.0
+      max_val_fing_med_px: 1.5
+      max_cond_ext: 400.0
+      max_cond_q_schur: 1500.0
+      max_radial_bias_px: 0.35
+      max_under_observed_joints: 0
+      max_repeatability_enc_deg: 1.5
+    enforce_gates: true
+    exports:
+      - exporter: pen_spin_joint_zeros_yaml
+        target: ./exports/revo3_joint_zeros.yaml
+      - exporter: calibrated_mjcf_xml
+        target: ./exports/revo3_right_calibrated.xml
+
+  - id: d405_extrinsics
+    kind: calibrate
+    description: Close-range D405 extrinsics calibration inheriting Hikrobot dq_0.
+    capture:
+      source: reuse_dataset
+      dataset: ${DEX_CALIB_DATA_ROOT:-./runs}/d405_24pose/dataset.json
+      camera: d405
+      camera_config: ../cameras/d405_default.yaml
+      poses: revo3_right_zeros_24
+      min_clearance_mm: 5.0
+    solve:
+      mode: extrinsics_only
+      global_init: true
+      init_zeros: "@stage:hikrobot_joint_zeros.dq_0"
+      use_depth: true
+      depth_weight: 0.25
+      run_ablations: false
+      check_repeatability: true
+    gates:
+      max_train_palm_med_px: 1.2
+      max_train_fing_med_px: 1.6
+      max_val_palm_med_px: 1.2
+      max_val_fing_med_px: 1.6
+      max_cond_ext: 100.0
+      max_radial_bias_px: 0.35
+    enforce_gates: true
+    exports:
+      - exporter: reorientation_extrinsics_json
+        target: ./exports/d405_extrinsics.json
+        options:
+          method_tag: dex_hand_eye_calib_pipeline_dual_cam
+
+  - id: d405_independent_cross_val
+    kind: cross_validate
+    description: Zero-retrain evaluation of synced D405 extrinsics + Hikrobot dq_0 on independent 8-pose session.
+    cross_val:
+      dataset: ${DEX_CALIB_DATA_ROOT:-./runs}/d405_8pose_val/dataset.json
+      extrinsics_ref: "@stage:d405_extrinsics.extrinsics"
+      zeros_ref: "@stage:hikrobot_joint_zeros.dq_0"
+      render_grid: true
+      grid_cols: 4
+    gates:
+      max_val_palm_med_px: 1.2
+      max_val_fing_med_px: 1.6
+      max_radial_bias_px: 0.35
+    enforce_gates: true

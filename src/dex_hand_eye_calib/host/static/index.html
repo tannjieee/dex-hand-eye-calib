@@ -1,0 +1,1105 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dex Hand-Eye &amp; Joint-Zero Calibration Workstation · 上位机</title>
+<style>
+  :root {
+    --bg: #081018;
+    --panel: #0f1b26;
+    --card: #152433;
+    --card-2: #1b2e40;
+    --border: #253d52;
+    --fg: #ecf4f9;
+    --muted: #8ea9bd;
+    --cyan: #22d3ee;
+    --blue: #3b82f6;
+    --emerald: #10b981;
+    --amber: #f59e0b;
+    --red: #ef4444;
+    --purple: #8b5cf6;
+    --mono: ui-monospace, "SFMono-Regular", "DejaVu Sans Mono", Menlo, monospace;
+    --sans: "Noto Sans CJK SC", "PingFang SC", "Microsoft YaHei", system-ui, -apple-system, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0; height: 100%; overflow: hidden;
+    background: var(--bg); color: var(--fg); font-family: var(--sans); font-size: 13px;
+  }
+  .app { display: flex; flex-direction: column; height: 100vh; }
+
+  /* Header */
+  .topbar {
+    display: flex; align-items: center; gap: 10px; padding: 8px 14px;
+    background: #060c13; border-bottom: 1px solid var(--border); flex-wrap: wrap;
+  }
+  .brand { font-weight: 700; font-size: 14px; letter-spacing: 0.3px; display: flex; align-items: center; gap: 8px; }
+  .brand-dot { width: 9px; height: 9px; border-radius: 50%; background: var(--cyan); box-shadow: 0 0 8px var(--cyan); }
+  .sep { width: 1px; height: 22px; background: var(--border); }
+  .ctrl-grp { display: flex; align-items: center; gap: 6px; }
+  .ctrl-grp label { font-size: 11px; color: var(--muted); }
+  select, input[type="text"], input[type="number"] {
+    background: var(--card); color: var(--fg); border: 1px solid var(--border);
+    border-radius: 5px; padding: 4px 7px; font-size: 12px; font-family: inherit;
+  }
+  select:focus, input:focus { outline: none; border-color: var(--cyan); }
+  .btn {
+    border: 1px solid transparent; border-radius: 5px; padding: 5px 10px;
+    font-size: 12px; font-weight: 600; cursor: pointer; color: #fff;
+    background: var(--card-2); transition: filter 0.15s, transform 0.05s;
+  }
+  .btn:hover { filter: brightness(1.14); }
+  .btn:active { transform: translateY(1px); }
+  .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+  .btn-cyan { background: #0891b2; }
+  .btn-blue { background: #2563eb; }
+  .btn-emerald { background: #059669; }
+  .btn-purple { background: #7c3aed; }
+  .btn-amber { background: #d97706; }
+  .btn-red { background: #dc2626; }
+  .btn-ghost { background: var(--card); border-color: var(--border); color: var(--fg); }
+  .btn-sm { padding: 3px 8px; font-size: 11px; }
+  .estop-btn {
+    margin-left: auto; background: #dc2626; color: #fff; font-weight: 800;
+    padding: 6px 14px; border-radius: 6px; border: 1px solid #f87171;
+    box-shadow: 0 0 12px rgba(239, 68, 68, 0.35); cursor: pointer; font-size: 12px;
+  }
+  .estop-btn:hover { background: #b91c1c; }
+  .pill {
+    padding: 3px 8px; border-radius: 999px; font-size: 11px; font-weight: 700;
+    font-family: var(--mono); border: 1px solid var(--border); background: var(--card);
+  }
+  .pill-ok { background: rgba(16, 185, 129, 0.15); border-color: #10b981; color: #6ee7b7; }
+  .pill-warn { background: rgba(245, 158, 11, 0.18); border-color: #f59e0b; color: #fcd34d; }
+  .pill-err { background: rgba(239, 68, 68, 0.18); border-color: #ef4444; color: #fca5a5; }
+
+  /* Main Split */
+  .main { display: flex; flex: 1; min-height: 0; gap: 8px; padding: 8px; }
+  .left-pane {
+    flex: 1.35; display: flex; flex-direction: column; min-width: 0;
+    background: var(--panel); border: 1px solid var(--border); border-radius: 8px; overflow: hidden;
+  }
+  .right-pane {
+    width: 500px; flex-shrink: 0; display: flex; flex-direction: column;
+    background: var(--panel); border: 1px solid var(--border); border-radius: 8px; overflow: hidden;
+  }
+
+  /* Viewport */
+  .vtoolbar {
+    display: flex; align-items: center; gap: 8px; padding: 6px 10px;
+    background: #0b1620; border-bottom: 1px solid var(--border); flex-wrap: wrap;
+  }
+  .chk { display: inline-flex; align-items: center; gap: 4px; font-size: 11px; color: var(--fg); cursor: pointer; user-select: none; }
+  .chk input { accent-color: var(--cyan); cursor: pointer; }
+  .viewport {
+    position: relative; flex: 1; min-height: 240px; background: #04080d;
+    display: flex; align-items: center; justify-content: center; overflow: hidden;
+  }
+  .viewport img { max-width: 100%; max-height: 100%; object-fit: contain; display: block; }
+  .placeholder {
+    text-align: center; color: var(--muted); padding: 28px;
+    border: 1px dashed var(--border); border-radius: 10px; max-width: 420px;
+  }
+  .placeholder h3 { margin: 0 0 8px 0; color: var(--fg); font-size: 15px; }
+  .offline-bar {
+    display: none; align-items: center; gap: 8px; padding: 6px 10px;
+    background: #0d1c29; border-top: 1px solid var(--border);
+  }
+  .offline-bar.show { display: flex; }
+
+  /* HUD + Progress + Logs */
+  .hud {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    padding: 6px 12px; background: #0b1620; border-top: 1px solid var(--border);
+    font-family: var(--mono); font-size: 11px; color: #cbd5e1; flex-wrap: wrap;
+  }
+  .prog-wrap {
+    display: none; padding: 6px 12px; background: #102334; border-top: 1px solid var(--border);
+  }
+  .prog-wrap.show { display: block; }
+  .prog-track { height: 6px; background: #1e3346; border-radius: 999px; overflow: hidden; margin-top: 4px; }
+  .prog-fill { height: 100%; background: linear-gradient(90deg, var(--cyan), var(--emerald)); width: 0%; transition: width 0.25s; }
+
+  .log-drawer {
+    height: 130px; background: #050b11; border-top: 1px solid var(--border);
+    display: flex; flex-direction: column;
+  }
+  .log-head {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 3px 10px; font-size: 11px; color: var(--muted); background: #0a141d; border-bottom: 1px solid #162736;
+  }
+  .log-body {
+    flex: 1; overflow-y: auto; padding: 5px 10px; font-family: var(--mono); font-size: 11px; line-height: 1.45;
+  }
+  .log-INFO { color: #93c5fd; }
+  .log-WARN { color: #fcd34d; }
+  .log-ERROR { color: #f87171; font-weight: 600; }
+
+  /* Right Tabs */
+  .tabs { display: flex; background: #0b1620; border-bottom: 1px solid var(--border); }
+  .tab-btn {
+    flex: 1; padding: 9px 4px; background: transparent; border: none; border-bottom: 2px solid transparent;
+    color: var(--muted); font-size: 12px; font-weight: 600; cursor: pointer;
+  }
+  .tab-btn:hover { color: var(--fg); }
+  .tab-btn.active { color: var(--cyan); border-bottom-color: var(--cyan); background: rgba(34, 211, 238, 0.06); }
+  .tab-content { flex: 1; overflow-y: auto; padding: 10px; display: none; }
+  .tab-content.active { display: block; }
+
+  /* Cards & Forms */
+  .card {
+    background: var(--card); border: 1px solid var(--border); border-radius: 7px;
+    padding: 10px 12px; margin-bottom: 10px;
+  }
+  .card-title {
+    font-size: 12px; font-weight: 700; color: var(--cyan); margin: 0 0 8px 0;
+    display: flex; justify-content: space-between; align-items: center;
+  }
+  .row { display: flex; gap: 6px; align-items: center; margin-bottom: 6px; flex-wrap: wrap; }
+  .row-stretch > * { flex: 1; }
+  .slider-row {
+    display: grid; grid-template-columns: 62px 1fr 56px; align-items: center; gap: 8px; margin-bottom: 5px;
+  }
+  .slider-row label { font-size: 11px; color: var(--muted); font-family: var(--mono); }
+  .slider-row input[type="range"] { width: 100%; accent-color: var(--cyan); }
+  .slider-row span { font-size: 11px; font-family: var(--mono); text-align: right; color: var(--fg); }
+  pre.mat {
+    margin: 0; padding: 8px; background: #09131c; border: 1px solid var(--border);
+    border-radius: 5px; font-family: var(--mono); font-size: 11px; overflow-x: auto; color: #bae6fd;
+  }
+  .kpi-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; margin-bottom: 8px; }
+  .kpi {
+    background: #0d1a26; border: 1px solid var(--border); border-radius: 6px; padding: 8px 10px;
+  }
+  .kpi .kl { font-size: 10px; color: var(--muted); }
+  .kpi .kv { font-size: 15px; font-weight: 700; font-family: var(--mono); margin-top: 2px; }
+  .kpi .ks { font-size: 10px; color: var(--emerald); margin-top: 1px; }
+
+  .gate-list { display: flex; flex-wrap: wrap; gap: 5px; }
+  .gate-badge {
+    font-size: 10px; font-family: var(--mono); padding: 3px 7px; border-radius: 4px;
+    border: 1px solid var(--border);
+  }
+  .gate-pass { background: rgba(16, 185, 129, 0.14); border-color: #10b981; color: #6ee7b7; }
+  .gate-fail { background: rgba(239, 68, 68, 0.18); border-color: #ef4444; color: #fca5a5; }
+
+  .preset-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 5px; max-height: 170px; overflow-y: auto; }
+  .preset-btn {
+    text-align: left; background: #0e1d2b; border: 1px solid var(--border); border-radius: 5px;
+    padding: 5px 8px; color: var(--fg); font-size: 11px; cursor: pointer; font-family: var(--mono);
+  }
+  .preset-btn:hover { border-color: var(--cyan); color: var(--cyan); }
+
+  .finger-group { margin-bottom: 8px; background: #0e1c29; border: 1px solid var(--border); border-radius: 6px; padding: 7px 9px; }
+  .fg-title { font-size: 11px; font-weight: 700; color: #93c5fd; text-transform: uppercase; margin-bottom: 4px; }
+  .jrow {
+    display: grid; grid-template-columns: 115px 52px 66px 52px 1fr; gap: 6px; align-items: center;
+    font-size: 11px; font-family: var(--mono); padding: 2px 0;
+  }
+  .jrow input[type="number"] { width: 64px; padding: 2px 4px; font-size: 11px; }
+  .curr-bar { height: 6px; background: #1c3144; border-radius: 3px; overflow: hidden; }
+  .curr-fill { height: 100%; background: var(--emerald); }
+
+  .overlay-thumb {
+    width: 100%; border-radius: 6px; border: 1px solid var(--border); cursor: zoom-in; margin-top: 6px;
+  }
+  .run-item {
+    display: flex; justify-content: space-between; align-items: center; gap: 8px;
+    padding: 7px 9px; background: #0e1c29; border: 1px solid var(--border); border-radius: 5px; margin-bottom: 5px;
+  }
+  .run-meta { font-size: 11px; }
+  .run-meta .rn { font-weight: 700; color: var(--fg); font-family: var(--mono); }
+  .run-meta .rs { color: var(--muted); font-size: 10px; margin-top: 2px; }
+
+  /* Toast & Lightbox */
+  .toast {
+    position: fixed; right: 16px; bottom: 16px; z-index: 999;
+    background: #0f2537; border: 1px solid var(--cyan); color: var(--fg);
+    padding: 9px 14px; border-radius: 7px; font-size: 12px; display: none;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.45); max-width: 420px;
+  }
+  .toast.err { border-color: var(--red); background: #2c1015; }
+  .lightbox {
+    position: fixed; inset: 0; background: rgba(2, 6, 12, 0.9); z-index: 1000;
+    display: none; align-items: center; justify-content: center; padding: 24px; cursor: zoom-out;
+  }
+  .lightbox.show { display: flex; }
+  .lightbox img { max-width: 96vw; max-height: 94vh; border-radius: 8px; border: 1px solid var(--border); }
+</style>
+</head>
+<body>
+<div class="app">
+  <!-- TOP HARDWARE & SAFETY BAR -->
+  <div class="topbar">
+    <div class="brand"><span class="brand-dot"></span>手眼与关节零位标定上位机</div>
+    <div class="sep"></div>
+
+    <div class="ctrl-grp">
+      <label>手部模型</label>
+      <select id="sel-hand" onchange="onSwitchHand()"></select>
+    </div>
+
+    <div class="ctrl-grp">
+      <label>相机</label>
+      <select id="sel-cam" onchange="onCamTypeChanged()">
+        <option value="d405">RealSense D405</option>
+        <option value="hikrobot">Hikrobot MVS</option>
+        <option value="offline">离线数据集回放</option>
+        <option value="sim">MuJoCo 仿真相机</option>
+      </select>
+      <select id="sel-offline-ds" style="display:none; max-width:210px;"></select>
+      <button class="btn btn-cyan btn-sm" id="btn-cam-conn" onclick="connectCamera()">连接相机</button>
+      <button class="btn btn-ghost btn-sm" onclick="disconnectCamera()">断开</button>
+    </div>
+
+    <div class="sep"></div>
+
+    <div class="ctrl-grp">
+      <label>灵巧手</label>
+      <button class="btn btn-blue btn-sm" onclick="connectHand()">只读连接</button>
+      <button class="btn btn-ghost btn-sm" onclick="disconnectHand()">断开</button>
+      <span class="pill" id="pill-hand">HAND: 未连接</span>
+    </div>
+
+    <span class="pill" id="pill-cam">CAM: 未连接</span>
+    <button class="estop-btn" onclick="triggerEstop()" title="快捷键 Esc">■ 急停 E-STOP (Esc)</button>
+  </div>
+
+  <!-- MAIN BODY -->
+  <div class="main">
+    <!-- LEFT: LIVE VIEWPORT + HUD + LOGS -->
+    <div class="left-pane">
+      <div class="vtoolbar">
+        <label class="chk"><input type="checkbox" id="chk-zero" checked onchange="syncOverlay()">启用 Δq₀</label>
+        <label class="chk"><input type="checkbox" id="chk-ref" checked onchange="syncOverlay()">红线初值</label>
+        <label class="chk"><input type="checkbox" id="chk-seams" checked onchange="syncOverlay()">材质接缝</label>
+        <label class="chk"><input type="checkbox" id="chk-blend" onchange="syncOverlay()">3D半透明</label>
+        <label class="chk"><input type="checkbox" id="chk-axes" checked onchange="syncOverlay()">掌心轴</label>
+        <label class="chk"><input type="checkbox" id="chk-tips" onchange="syncOverlay()">指尖点</label>
+        <div style="margin-left:auto; display:flex; gap:6px;">
+          <button class="btn btn-blue btn-sm" onclick="addPool()">+ 加入样本池 (<span id="lbl-pool">0</span>)</button>
+          <button class="btn btn-ghost btn-sm" onclick="saveSnapshot()">保存快照</button>
+        </div>
+      </div>
+
+      <div class="viewport">
+        <img id="live-img" style="display:none" alt="Live CAD Overlay">
+        <div class="placeholder" id="live-placeholder">
+          <h3>等待相机画面</h3>
+          <div style="font-size:12px; line-height:1.6;">
+            在顶部栏选择 <b>RealSense D405</b>、<b>Hikrobot MVS</b>、<b>离线数据集回放</b> 或 <b>MuJoCo 仿真相机</b> 并点击「连接相机」。<br>
+            系统默认全程 <b>PASSIVE 只读安全模式</b>（零电机指令）。
+          </div>
+        </div>
+      </div>
+
+      <div class="offline-bar" id="offline-bar">
+        <button class="btn btn-ghost btn-sm" onclick="stepOffline(-1)">◀ 上一帧</button>
+        <input type="range" id="offline-slider" min="0" max="0" value="0" style="flex:1; accent-color:var(--cyan)" oninput="jumpOffline(this.value)">
+        <button class="btn btn-ghost btn-sm" onclick="stepOffline(1)">下一帧 ▶</button>
+        <span id="offline-lbl" style="font-family:var(--mono); font-size:11px; color:var(--cyan);">0/0</span>
+      </div>
+
+      <div class="prog-wrap" id="prog-wrap">
+        <div style="display:flex; justify-content:space-between; font-size:11px;">
+          <span id="prog-msg" style="color:var(--cyan); font-weight:600;">运行中...</span>
+          <span id="prog-pct" style="font-family:var(--mono);">0%</span>
+        </div>
+        <div class="prog-track"><div class="prog-fill" id="prog-fill"></div></div>
+      </div>
+
+      <div class="hud">
+        <span id="hud-fps">FPS: 0.0</span>
+        <span id="hud-pos">T_bc pos: [0.000, 0.000, 0.000] m</span>
+        <span id="hud-rpy">RPY: [0.0, 0.0, 0.0]°</span>
+        <span id="hud-serial">Serial: --</span>
+      </div>
+
+      <div class="log-drawer">
+        <div class="log-head">
+          <span>实时运行日志</span>
+          <span id="task-badge" style="color:var(--emerald)">● 空闲</span>
+        </div>
+        <div class="log-body" id="log-body"></div>
+      </div>
+    </div>
+
+    <!-- RIGHT: 5-TAB INDUSTRIAL WORKSTATION CONSOLE -->
+    <div class="right-pane">
+      <div class="tabs">
+        <button class="tab-btn active" onclick="openTab('tab-ext', this)">外参精修</button>
+        <button class="tab-btn" onclick="openTab('tab-auto', this)">自动闭环</button>
+        <button class="tab-btn" onclick="openTab('tab-hand', this)">手部控制</button>
+        <button class="tab-btn" onclick="openTab('tab-diag', this)">诊断报告</button>
+        <button class="tab-btn" onclick="openTab('tab-exp', this)">导出与历史</button>
+      </div>
+
+      <!-- TAB 1: EXTRINSICS & 6-DOF FINE-TUNE -->
+      <div class="tab-content active" id="tab-ext">
+        <div class="card">
+          <div class="card-title">1. 加载初始外参 / 关节零偏</div>
+          <div class="row">
+            <input type="text" id="in-ext-path" style="flex:1" placeholder="外参 JSON/YAML 路径">
+            <button class="btn btn-ghost btn-sm" onclick="loadExtFile()">载入外参</button>
+          </div>
+          <div class="row" style="margin-bottom:0">
+            <input type="text" id="in-zeros-path" style="flex:1" placeholder="关节零偏 revo3_joint_zeros.yaml">
+            <button class="btn btn-ghost btn-sm" onclick="loadZerosFile()">载入 Δq₀</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">2. 轮廓法向 IRLS 自动精修</div>
+          <div class="row row-stretch">
+            <button class="btn btn-emerald" onclick="solveSingle()">当前帧被动精修外参 (0 电机运动)</button>
+          </div>
+          <div class="row row-stretch">
+            <button class="btn btn-blue btn-sm" onclick="solvePool('extrinsics_only', false)">多帧精修外参</button>
+            <button class="btn btn-purple btn-sm" onclick="solvePool('joint_full', false)">多帧联合(外参+零偏)</button>
+            <button class="btn btn-amber btn-sm" onclick="solvePool('extrinsics_only', true)">零先验自定位</button>
+            <button class="btn btn-ghost btn-sm" style="flex:0" onclick="clearPool()">清空池</button>
+          </div>
+          <div style="font-size:11px; color:var(--muted);">提示：若已加载离线数据集且样本池为空，多帧求解将自动使用该离线数据集全部帧。</div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">
+            <span>3. 6-DoF 掌心枢轴微调滑块</span>
+            <div style="display:flex; gap:4px;">
+              <label class="chk"><input type="radio" name="fmode" value="hand" checked onchange="setFrameMode('hand')">手掌系</label>
+              <label class="chk"><input type="radio" name="fmode" value="camera" onchange="setFrameMode('camera')">相机系</label>
+            </div>
+          </div>
+          <div id="ext-sliders"></div>
+          <div class="row row-stretch" style="margin-top:8px; margin-bottom:0;">
+            <button class="btn btn-cyan btn-sm" onclick="commitDelta()">固化为基准</button>
+            <button class="btn btn-ghost btn-sm" onclick="resetDelta()">滑块归零</button>
+            <button class="btn btn-ghost btn-sm" onclick="restoreOrig()">恢复初值</button>
+          </div>
+        </div>
+
+        <div class="card" style="margin-bottom:0;">
+          <div class="card-title">
+            <span>4. 当前 T_base_camera (4×4)</span>
+            <button class="btn btn-ghost btn-sm" onclick="copyMatrix()">复制 JSON</button>
+          </div>
+          <pre class="mat" id="mat-box"></pre>
+        </div>
+      </div>
+
+      <!-- TAB 2: ACTIVE CAPTURE & DECLARATIVE PIPELINE -->
+      <div class="tab-content" id="tab-auto">
+        <div class="card">
+          <div class="card-title">1. 离线防碰撞安全预检 &amp; 一键主动标定闭环</div>
+          <div class="row">
+            <label style="width:66px; font-size:11px; color:var(--muted);">姿态库</label>
+            <select id="sel-poses" style="flex:1"></select>
+            <label style="font-size:11px; color:var(--muted);">模式</label>
+            <select id="sel-auto-mode">
+              <option value="extrinsics_only">extrinsics_only (仅外参)</option>
+              <option value="joint_full">joint_full (外参+21零偏)</option>
+            </select>
+          </div>
+          <div class="row">
+            <label style="font-size:11px; color:var(--muted);">运动(s)</label>
+            <input type="number" id="in-move-s" value="1.1" step="0.1" style="width:58px">
+            <label style="font-size:11px; color:var(--muted);">稳定(s)</label>
+            <input type="number" id="in-settle-s" value="0.55" step="0.05" style="width:58px">
+            <label style="font-size:11px; color:var(--muted);">平均帧</label>
+            <input type="number" id="in-avg-f" value="3" min="1" max="12" style="width:50px">
+            <label class="chk"><input type="checkbox" id="chk-auto-global">零先验</label>
+            <label class="chk"><input type="checkbox" id="chk-auto-depth">深度</label>
+          </div>
+          <div class="row row-stretch">
+            <button class="btn btn-cyan" onclick="runSafetyCheck()">Step 1 · 离线防碰撞预检</button>
+          </div>
+          <div id="safety-box" style="font-size:11px; font-family:var(--mono); color:var(--muted); margin-bottom:8px;">尚未执行安全预检</div>
+          <label class="chk" style="margin-bottom:8px; color:#fcd34d;">
+            <input type="checkbox" id="chk-confirm-move">我已确认掌心无异物、且串口机械手与当前镜头匹配（允许电机运动）
+          </label>
+          <div class="row row-stretch" style="margin-bottom:0;">
+            <button class="btn btn-emerald" onclick="startActiveLoop()">Step 2 · 一键主动采集并自动标定</button>
+          </div>
+        </div>
+
+        <div class="card" style="margin-bottom:0;">
+          <div class="card-title">2. 声明式多阶段 YAML 管线执行器</div>
+          <div class="row">
+            <select id="sel-pipeline" style="flex:1"></select>
+            <button class="btn btn-ghost btn-sm" onclick="validatePipeline()">校验</button>
+          </div>
+          <div class="row">
+            <label class="chk"><input type="checkbox" id="chk-pipe-dry" checked>Dry-Run（仅验门禁，不覆写生产文件）</label>
+            <label class="chk"><input type="checkbox" id="chk-pipe-active">授权主动电机</label>
+          </div>
+          <div class="row row-stretch">
+            <button class="btn btn-purple" onclick="runPipeline()">执行声明式多阶段管线</button>
+          </div>
+          <div id="pipe-stages-box" style="margin-top:8px; font-size:11px; font-family:var(--mono);"></div>
+        </div>
+      </div>
+
+      <!-- TAB 3: HAND CONTROL & JOINT ZEROS -->
+      <div class="tab-content" id="tab-hand">
+        <div class="card">
+          <div class="card-title">1. 灵巧手安全上电与预设姿态</div>
+          <div class="row row-stretch">
+            <button class="btn btn-amber btn-sm" onclick="armHand()">上电解锁 MIT (ARM)</button>
+            <button class="btn btn-cyan btn-sm" onclick="openPose()">回安全张开位</button>
+            <button class="btn btn-red btn-sm" onclick="disarmHand()">释放力矩 (PASSIVE)</button>
+          </div>
+          <div style="font-size:11px; color:var(--muted); margin-bottom:6px;">点击预设姿态平滑步进（需先上电解锁 MIT，全程在线 MuJoCo 碰撞守卫）：</div>
+          <div class="preset-grid" id="preset-grid"></div>
+        </div>
+
+        <div class="card" style="margin-bottom:0;">
+          <div class="card-title">
+            <span>2. 实时关节遥测与零偏 Δq₀ 微调</span>
+            <span style="font-size:10px; color:var(--muted);">测量° | Δq₀° | CAD° | 电流</span>
+          </div>
+          <div id="joints-panel"></div>
+        </div>
+      </div>
+
+      <!-- TAB 4: DIAGNOSTICS & QUALITY GATES -->
+      <div class="tab-content" id="tab-diag">
+        <div id="diag-empty" class="card" style="color:var(--muted); text-align:center; padding:24px;">
+          暂无标定诊断结果。请执行精修/闭环标定，或在「导出与历史」中载入历史标定记录。
+        </div>
+        <div id="diag-body" style="display:none;">
+          <div class="kpi-grid" id="diag-kpis"></div>
+
+          <div class="card">
+            <div class="card-title">质量门禁审计 (Quality Gates)</div>
+            <div class="gate-list" id="diag-gates"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-title">径向畸变分环检查 (Signed Radial Bias px)</div>
+            <div id="diag-radial" style="font-family:var(--mono); font-size:11px;"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-title">21 自由度关节零偏 Δq₀ 分布 (°)</div>
+            <svg id="diag-dq-svg" viewBox="0 0 440 165" style="width:100%; height:165px;"></svg>
+          </div>
+
+          <div class="card" style="margin-bottom:0;">
+            <div class="card-title">视觉叠加复核图（点击放大）</div>
+            <div id="diag-overlays"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 5: ATOMIC EXPORT & HISTORY -->
+      <div class="tab-content" id="tab-exp">
+        <div class="card">
+          <div class="card-title">1. 原子导出（自动生成带时间戳 .bak 备份）</div>
+          <div style="font-size:11px; color:var(--muted); margin-bottom:6px;">D405 外参 JSON (reorientation):</div>
+          <div class="row">
+            <input type="text" id="exp-d405-path" style="flex:1">
+            <button class="btn btn-emerald btn-sm" onclick="doExport('reorientation_extrinsics_json', 'exp-d405-path')">原子导出</button>
+          </div>
+          <div style="font-size:11px; color:var(--muted); margin-bottom:6px;">21-DoF 关节零位 YAML (pen_spin / reorientation):</div>
+          <div class="row">
+            <input type="text" id="exp-zeros-path" style="flex:1">
+            <button class="btn btn-blue btn-sm" onclick="doExport('pen_spin_joint_zeros_yaml', 'exp-zeros-path')">原子导出</button>
+          </div>
+          <div style="font-size:11px; color:var(--muted); margin-bottom:6px;">标准标定报告目录 (YAML + JSON):</div>
+          <div class="row" style="margin-bottom:0;">
+            <input type="text" id="exp-std-path" style="flex:1">
+            <button class="btn btn-cyan btn-sm" onclick="doExport('standard_report', 'exp-std-path')">导出报告</button>
+          </div>
+        </div>
+
+        <div class="card" style="margin-bottom:0;">
+          <div class="card-title">
+            <span>2. 历史标定记录 (runs/)</span>
+            <button class="btn btn-ghost btn-sm" onclick="refreshCatalog()">刷新列表</button>
+          </div>
+          <div id="runs-list"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+<div class="lightbox" id="lightbox" onclick="this.classList.remove('show')"><img id="lightbox-img" alt="Zoom"></div>
+
+<script>
+let catalog = null;
+let lastState = null;
+let streamActive = false;
+let lastResultHash = "";
+let lastJointStructKey = "";
+
+const EXT_SLIDERS = [
+  ["dx", "ΔX mm", -15, 15, 0.05],
+  ["dy", "ΔY mm", -15, 15, 0.05],
+  ["dz", "ΔZ mm", -15, 15, 0.05],
+  ["rx", "ΔRx °", -6, 6, 0.02],
+  ["ry", "ΔRy °", -6, 6, 0.02],
+  ["rz", "ΔRz °", -6, 6, 0.02],
+];
+
+function toast(msg, isErr = false) {
+  const el = document.getElementById("toast");
+  el.textContent = msg;
+  el.className = "toast" + (isErr ? " err" : "");
+  el.style.display = "block";
+  clearTimeout(el._t);
+  el._t = setTimeout(() => { el.style.display = "none"; }, 3600);
+}
+
+async function api(url, body = null) {
+  const opts = body === null
+    ? { method: "GET" }
+    : { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) };
+  const r = await fetch(url, opts);
+  const data = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(data.detail || `HTTP ${r.status}`);
+  return data;
+}
+
+function openTab(id, btn) {
+  document.querySelectorAll(".tab-content").forEach(el => el.classList.remove("active"));
+  document.querySelectorAll(".tab-btn").forEach(el => el.classList.remove("active"));
+  document.getElementById(id).classList.add("active");
+  btn.classList.add("active");
+}
+
+function buildExtSliders() {
+  const host = document.getElementById("ext-sliders");
+  host.innerHTML = "";
+  for (const [k, label, mn, mx, st] of EXT_SLIDERS) {
+    const row = document.createElement("div");
+    row.className = "slider-row";
+    row.innerHTML = `
+      <label>${label}</label>
+      <input type="range" id="sl-${k}" min="${mn}" max="${mx}" step="${st}" value="0" oninput="onExtSlider('${k}', this.value)">
+      <span id="sv-${k}">0.00</span>`;
+    host.appendChild(row);
+  }
+}
+
+let deltaTimer = null;
+function onExtSlider(k, val) {
+  document.getElementById("sv-" + k).textContent = Number(val).toFixed(2);
+  clearTimeout(deltaTimer);
+  deltaTimer = setTimeout(async () => {
+    const patch = {};
+    for (const [key] of EXT_SLIDERS) patch[key] = parseFloat(document.getElementById("sl-" + key).value);
+    try { await api("/api/extrinsics/delta", patch); } catch (e) { toast(e.message, true); }
+  }, 40);
+}
+
+async function refreshCatalog() {
+  try {
+    catalog = await api("/api/catalog");
+    fillSelect("sel-hand", catalog.hands);
+    fillSelect("sel-poses", catalog.poses);
+    fillSelect("sel-pipeline", catalog.pipelines);
+    fillSelect("sel-offline-ds", catalog.recent_datasets.map(p => [p, p.split("/runs/")[1] || p]));
+
+    const dp = catalog.default_paths || {};
+    if (!document.getElementById("in-ext-path").value) document.getElementById("in-ext-path").value = dp.d405_extrinsics_json || "";
+    if (!document.getElementById("in-zeros-path").value) document.getElementById("in-zeros-path").value = dp.revo3_joint_zeros_yaml || "";
+    if (!document.getElementById("exp-d405-path").value) document.getElementById("exp-d405-path").value = dp.d405_extrinsics_json || "";
+    if (!document.getElementById("exp-zeros-path").value) document.getElementById("exp-zeros-path").value = dp.revo3_joint_zeros_yaml || "";
+    if (!document.getElementById("exp-std-path").value) document.getElementById("exp-std-path").value = dp.standard_report_dir || "";
+
+    renderRunsList(catalog.recent_runs || []);
+  } catch (e) { toast("加载目录失败: " + e.message, true); }
+}
+
+function fillSelect(id, items) {
+  const sel = document.getElementById(id);
+  const prev = sel.value;
+  sel.innerHTML = "";
+  for (const it of items) {
+    const [val, txt] = Array.isArray(it) ? it : [it, it];
+    const opt = document.createElement("option");
+    opt.value = val; opt.textContent = txt;
+    sel.appendChild(opt);
+  }
+  if (prev && [...sel.options].some(o => o.value === prev)) sel.value = prev;
+}
+
+function onCamTypeChanged() {
+  const v = document.getElementById("sel-cam").value;
+  document.getElementById("sel-offline-ds").style.display = v === "offline" ? "inline-block" : "none";
+}
+
+async function onSwitchHand() {
+  const name = document.getElementById("sel-hand").value;
+  try { await api("/api/hand/switch_spec", { hand_name: name }); toast("已切换手部模型: " + name); }
+  catch (e) { toast(e.message, true); }
+}
+
+async function connectCamera() {
+  const ct = document.getElementById("sel-cam").value;
+  const ds = ct === "offline" ? document.getElementById("sel-offline-ds").value : null;
+  let camCfg = null;
+  if (ct === "hikrobot" && catalog?.camera_configs?.hikrobot_cs016) camCfg = catalog.camera_configs.hikrobot_cs016;
+  if (ct === "d405" && catalog?.camera_configs?.d405_default) camCfg = catalog.camera_configs.d405_default;
+  try {
+    await api("/api/camera/connect", { camera_type: ct, camera_config: camCfg, dataset_path: ds });
+    attachStream(true);
+    toast("相机已连接: " + ct);
+  } catch (e) { toast("相机连接失败: " + e.message, true); }
+}
+
+async function disconnectCamera() {
+  try { await api("/api/camera/disconnect", {}); attachStream(false); toast("相机已断开"); }
+  catch (e) { toast(e.message, true); }
+}
+
+function attachStream(on) {
+  const img = document.getElementById("live-img");
+  const ph = document.getElementById("live-placeholder");
+  if (on) {
+    img.src = "/api/stream.mjpeg?t=" + Date.now();
+    img.style.display = "block";
+    ph.style.display = "none";
+    streamActive = true;
+  } else {
+    img.src = "";
+    img.style.display = "none";
+    ph.style.display = "block";
+    streamActive = false;
+  }
+}
+
+async function stepOffline(delta) {
+  if (!lastState?.camera?.offline?.active) return;
+  const idx = lastState.camera.offline.index + delta;
+  try { await api("/api/camera/offline_step", { index: idx }); } catch (e) { toast(e.message, true); }
+}
+async function jumpOffline(idx) {
+  try { await api("/api/camera/offline_step", { index: parseInt(idx, 10) }); } catch (e) {}
+}
+
+async function connectHand() {
+  try { await api("/api/hand/connect", { driver_type: "revo3_sdk" }); toast("灵巧手已连接（PASSIVE 只读）"); }
+  catch (e) { toast("灵巧手连接失败: " + e.message, true); }
+}
+async function disconnectHand() {
+  try { await api("/api/hand/disconnect", {}); toast("灵巧手已断开"); } catch (e) { toast(e.message, true); }
+}
+async function armHand() {
+  try { await api("/api/hand/arm", {}); toast("已解锁 ACTIVE MIT 模式（Esc 随时急停）"); }
+  catch (e) { toast(e.message, true); }
+}
+async function disarmHand() {
+  try { await api("/api/hand/disarm", {}); toast("已释放力矩，恢复 PASSIVE 只读"); }
+  catch (e) { toast(e.message, true); }
+}
+async function triggerEstop() {
+  try { await api("/api/hand/estop", {}); toast("急停 E-STOP 已触发！电机力矩已释放", true); }
+  catch (e) { toast(e.message, true); }
+}
+async function openPose() {
+  try { await api("/api/hand/open_pose", {}); toast("已平滑回到安全张开位"); }
+  catch (e) { toast(e.message, true); }
+}
+async function movePreset(name) {
+  try { await api("/api/hand/move_preset", { pose_name: name, poses_lib: document.getElementById("sel-poses").value }); toast("移动至: " + name); }
+  catch (e) { toast(e.message, true); }
+}
+
+async function syncOverlay() {
+  const patch = {
+    use_zero_corr: document.getElementById("chk-zero").checked,
+    show_ref: document.getElementById("chk-ref").checked,
+    show_seams: document.getElementById("chk-seams").checked,
+    show_blend: document.getElementById("chk-blend").checked,
+    show_axes: document.getElementById("chk-axes").checked,
+    show_tips: document.getElementById("chk-tips").checked,
+  };
+  try { await api("/api/overlay/settings", patch); } catch (e) {}
+}
+async function setFrameMode(mode) {
+  try { await api("/api/overlay/settings", { frame_mode: mode }); } catch (e) {}
+}
+
+async function loadExtFile() {
+  try { await api("/api/extrinsics/load", { path: document.getElementById("in-ext-path").value }); toast("外参已载入"); }
+  catch (e) { toast(e.message, true); }
+}
+async function loadZerosFile() {
+  try { await api("/api/zeros/load", { path: document.getElementById("in-zeros-path").value }); toast("关节零偏 Δq₀ 已载入"); }
+  catch (e) { toast(e.message, true); }
+}
+async function commitDelta() {
+  try { await api("/api/extrinsics/commit", {}); resetSliderUI(); toast("已固化为基准外参"); }
+  catch (e) { toast(e.message, true); }
+}
+async function resetDelta() {
+  try { await api("/api/extrinsics/reset", {}); resetSliderUI(); } catch (e) {}
+}
+async function restoreOrig() {
+  try { await api("/api/extrinsics/restore", {}); resetSliderUI(); toast("已恢复初始外参"); }
+  catch (e) { toast(e.message, true); }
+}
+function resetSliderUI() {
+  for (const [k] of EXT_SLIDERS) {
+    document.getElementById("sl-" + k).value = 0;
+    document.getElementById("sv-" + k).textContent = "0.00";
+  }
+}
+function copyMatrix() {
+  if (!lastState?.T_base_camera) return;
+  navigator.clipboard?.writeText(JSON.stringify(lastState.T_base_camera.matrix, null, 2));
+  toast("已复制 4×4 T_base_camera JSON");
+}
+
+async function saveSnapshot() {
+  try { const r = await api("/api/snapshot", {}); toast("已保存快照: " + r.path); }
+  catch (e) { toast(e.message, true); }
+}
+async function addPool() {
+  try { const r = await api("/api/pool/add", {}); toast(`已加入样本池（共 ${r.pool_size} 帧）`); }
+  catch (e) { toast(e.message, true); }
+}
+async function clearPool() {
+  try { await api("/api/pool/clear", {}); toast("已清空样本池"); } catch (e) {}
+}
+async function solveSingle() {
+  try { await api("/api/solve/single", {}); toast("已启动单帧被动精修..."); }
+  catch (e) { toast(e.message, true); }
+}
+async function solvePool(mode, globalInit) {
+  try { await api("/api/solve/pool", { mode, global_init: globalInit, use_depth: false, run_ablations: mode === "joint_full" }); toast("已启动多帧求解..."); }
+  catch (e) { toast(e.message, true); }
+}
+
+async function runSafetyCheck() {
+  const poses_name = document.getElementById("sel-poses").value;
+  try {
+    const r = await api("/api/safety/check", { poses_name, min_clearance_mm: 5.0 });
+    const box = document.getElementById("safety-box");
+    box.style.color = r.passed ? "#6ee7b7" : "#fca5a5";
+    box.textContent = `${r.passed ? "PASSED" : "FAILED"} | ${r.num_poses} 姿态 | 最小指间间隙 = ${r.min_finger_clearance_mm.toFixed(2)} mm (${r.worst_pair})`;
+    toast(r.passed ? "防碰撞预检通过！" : "防碰撞预检未通过！", !r.passed);
+  } catch (e) { toast(e.message, true); }
+}
+
+async function startActiveLoop() {
+  if (!document.getElementById("chk-confirm-move").checked) {
+    toast("请先勾选安全确认项，再启动主动采集闭环", true);
+    return;
+  }
+  try {
+    await api("/api/auto/capture_and_solve", {
+      poses_name: document.getElementById("sel-poses").value,
+      mode: document.getElementById("sel-auto-mode").value,
+      move_s: parseFloat(document.getElementById("in-move-s").value),
+      settle_s: parseFloat(document.getElementById("in-settle-s").value),
+      avg_frames: parseInt(document.getElementById("in-avg-f").value, 10),
+      global_init: document.getElementById("chk-auto-global").checked,
+      use_depth: document.getElementById("chk-auto-depth").checked,
+      run_ablations: true,
+    });
+    toast("已启动主动多姿态采集与自动标定闭环...");
+  } catch (e) { toast(e.message, true); }
+}
+
+async function validatePipeline() {
+  const cfg = document.getElementById("sel-pipeline").value;
+  try {
+    const r = await api("/api/pipeline/validate", { config: cfg });
+    const box = document.getElementById("pipe-stages-box");
+    if (r.valid) {
+      box.innerHTML = `<div style="color:#6ee7b7; margin-bottom:4px;">✔ 校验通过：${r.name} (${r.stages.length} 阶段)</div>`
+        + r.stages.map((s, i) => `<div style="color:var(--muted)">[${i+1}] ${s.id} (${s.kind})</div>`).join("");
+    } else {
+      box.innerHTML = `<div style="color:#fca5a5;">✘ 校验失败：${r.errors.join("; ")}</div>`;
+    }
+  } catch (e) { toast(e.message, true); }
+}
+
+async function runPipeline() {
+  const cfg = document.getElementById("sel-pipeline").value;
+  const dry = document.getElementById("chk-pipe-dry").checked;
+  const act = document.getElementById("chk-pipe-active").checked;
+  try {
+    await api("/api/pipeline/run", { config: cfg, dry_run_export: dry, active_authorized: act });
+    toast("已启动声明式管线: " + cfg);
+  } catch (e) { toast(e.message, true); }
+}
+
+async function doExport(exporter, inputId) {
+  const target = document.getElementById(inputId).value.trim();
+  if (!target) { toast("请输入导出目标路径", true); return; }
+  try {
+    const r = await api("/api/export", { exporter, target });
+    toast(`导出成功 -> ${r.target}` + (r.backup ? ` (已备份)` : ""));
+  } catch (e) { toast("导出失败: " + e.message, true); }
+}
+
+async function loadHistoricalRun(path) {
+  try {
+    await api("/api/runs/load", { path });
+    toast("已载入历史标定记录（请查看「诊断报告」标签页）");
+  } catch (e) { toast(e.message, true); }
+}
+
+function renderRunsList(runs) {
+  const box = document.getElementById("runs-list");
+  if (!runs.length) { box.innerHTML = `<div style="color:var(--muted); font-size:11px;">暂无历史标定记录</div>`; return; }
+  box.innerHTML = runs.map(r => `
+    <div class="run-item">
+      <div class="run-meta">
+        <div class="rn">${r.rel_name}</div>
+        <div class="rs">${r.calibrated_at} · ${r.mode} · palm ${r.palm_med ?? "-"}px · train ${r.train_fing_med ?? "-"}px · val ${r.val_fing_med ?? "-"}px</div>
+      </div>
+      <button class="btn btn-ghost btn-sm" onclick="loadHistoricalRun('${r.path.replace(/'/g, "\\'")}')">载入</button>
+    </div>
+  `).join("");
+}
+
+function renderJointsPanel(st) {
+  const key = st.hand.name + ":" + st.joints.length;
+  const panel = document.getElementById("joints-panel");
+  if (lastJointStructKey !== key) {
+    lastJointStructKey = key;
+    panel.innerHTML = st.hand.finger_groups.map(g => `
+      <div class="finger-group">
+        <div class="fg-title">${g.name}</div>
+        ${g.joint_indices.map(idx => {
+          const j = st.joints[idx];
+          const shortName = j.name.replace(/^right_|^left_/, "").replace(/_joint$/, "");
+          return `<div class="jrow">
+            <span title="${j.name}">${shortName}</span>
+            <span id="jm-${idx}" style="color:var(--muted)">0.0°</span>
+            <input type="number" id="jdq-${idx}" step="0.05" value="${j.dq_0_deg}" onchange="tweakDq(${idx}, this.value)">
+            <span id="jt-${idx}" style="color:var(--cyan)">0.0°</span>
+            <div class="curr-bar"><div class="curr-fill" id="jc-${idx}" style="width:0%"></div></div>
+          </div>`;
+        }).join("")}
+      </div>`).join("");
+  }
+  for (const j of st.joints) {
+    const jm = document.getElementById("jm-" + j.index);
+    const jt = document.getElementById("jt-" + j.index);
+    const jdq = document.getElementById("jdq-" + j.index);
+    const jc = document.getElementById("jc-" + j.index);
+    if (jm) jm.textContent = j.q_meas_deg.toFixed(1) + "°";
+    if (jt) jt.textContent = j.q_true_deg.toFixed(1) + "°";
+    if (jdq && document.activeElement !== jdq) jdq.value = j.dq_0_deg.toFixed(2);
+    if (jc) {
+      const pct = Math.min(100, Math.abs(j.effort_a) / 2.5 * 100);
+      jc.style.width = pct + "%";
+      jc.style.background = pct > 70 ? "var(--red)" : (pct > 40 ? "var(--amber)" : "var(--emerald)");
+    }
+  }
+}
+
+async function tweakDq(index, val) {
+  try { await api("/api/zeros/tweak", { index, value_deg: parseFloat(val) || 0 }); }
+  catch (e) { toast(e.message, true); }
+}
+
+function renderDiagnostics(st) {
+  const res = st.last_result;
+  const hash = res ? (res.calibrated_at + "|" + res.mode + "|" + JSON.stringify(st.last_overlays)) : "";
+  if (hash === lastResultHash) return;
+  lastResultHash = hash;
+
+  if (!res) {
+    document.getElementById("diag-empty").style.display = "block";
+    document.getElementById("diag-body").style.display = "none";
+    return;
+  }
+  document.getElementById("diag-empty").style.display = "none";
+  document.getElementById("diag-body").style.display = "block";
+
+  const m = res.metrics || {};
+  const tr = m.train_after || {};
+  const tb = m.train_before || {};
+  const va = m.val_after || {};
+  const vb = m.val_before || {};
+  const ob = res.observability || {};
+
+  document.getElementById("diag-kpis").innerHTML = `
+    <div class="kpi"><div class="kl">Train 手指 / 掌心中位</div><div class="kv">${(tr.fing_med_px??0).toFixed(2)} / ${(tr.palm_med_px??0).toFixed(2)} px</div><div class="ks">初值: ${(tb.fing_med_px??0).toFixed(2)} / ${(tb.palm_med_px??0).toFixed(2)} px</div></div>
+    <div class="kpi"><div class="kl">Holdout Val 手指 / 掌心</div><div class="kv">${va.fing_med_px!=null ? va.fing_med_px.toFixed(2) : "-"} / ${va.palm_med_px!=null ? va.palm_med_px.toFixed(2) : "-"} px</div><div class="ks">初值: ${vb.fing_med_px!=null ? vb.fing_med_px.toFixed(2) : "-"} px</div></div>
+    <div class="kpi"><div class="kl">条件数 cond(H_ext / H_q)</div><div class="kv">${(ob.full_ext_condition_number??0).toFixed(1)} / ${(ob.joint_schur_condition_number??0).toFixed(1)}</div><div class="ks">palm cond = ${(ob.palm_ext_condition_number??0).toFixed(1)}</div></div>
+    <div class="kpi"><div class="kl">外参理论标准差 (mm)</div><div class="kv">${(ob.ext_std_pos_mm||[0,0,0]).map(v=>v.toFixed(2)).join(", ")}</div><div class="ks">Δpos=${(m.delta_ext_pos_mm??0).toFixed(2)}mm Δrot=${(m.delta_ext_rot_deg??0).toFixed(2)}°</div></div>`;
+
+  // Gates
+  const g = st.last_gates;
+  document.getElementById("diag-gates").innerHTML = g && g.checks
+    ? g.checks.map(c => `<span class="gate-badge ${c.passed ? 'gate-pass' : 'gate-fail'}">${c.passed ? '✔' : '✘'} ${c.metric}: ${c.actual} / ${c.limit}</span>`).join("")
+    : `<span style="color:var(--muted); font-size:11px;">无门禁项</span>`;
+
+  // Radial distortion bins
+  const rbins = tr.radial_distortion_bins || {};
+  const rkeys = Object.keys(rbins);
+  document.getElementById("diag-radial").innerHTML = rkeys.length
+    ? rkeys.map(k => {
+        const b = rbins[k];
+        return `<div style="display:flex; justify-content:space-between; padding:2px 0;">
+          <span>${k} (n=${b.n})</span>
+          <span style="color:var(--cyan)">abs_med=${b.abs_med_px}px | bias=${b.signed_radial_bias_px >= 0 ? '+' : ''}${b.signed_radial_bias_px}px</span>
+        </div>`;
+      }).join("")
+    : `<span style="color:var(--muted)">无径向分环数据</span>`;
+
+  // 21-DoF dq_0 SVG bar chart
+  const jblk = res.joint_zero_offsets_canonical || {};
+  const jnames = jblk.joint_names || [];
+  const jdqs = jblk.dq_0_deg || [];
+  const svg = document.getElementById("diag-dq-svg");
+  svg.innerHTML = "";
+  const ns = "http://www.w3.org/2000/svg";
+  const padL = 30, padR = 6, padT = 10, padB = 46, W = 440 - padL - padR, H = 165 - padT - padB;
+  const maxAbs = Math.max(2.5, ...jdqs.map(v => Math.abs(v)));
+  const yOf = v => padT + H * (0.5 - v / (2 * maxAbs));
+  const y0 = yOf(0);
+  const add = (t, a, txt) => {
+    const n = document.createElementNS(ns, t);
+    for (const [k, v] of Object.entries(a)) n.setAttribute(k, v);
+    if (txt !== undefined) n.textContent = txt;
+    svg.appendChild(n);
+  };
+  add("line", { x1: padL, x2: padL + W, y1: y0, y2: y0, stroke: "#475569", "stroke-width": 1 });
+  add("text", { x: padL - 4, y: padT + 6, "text-anchor": "end", fill: "#8ea9bd", "font-size": 9 }, `+${maxAbs.toFixed(1)}°`);
+  add("text", { x: padL - 4, y: padT + H, "text-anchor": "end", fill: "#8ea9bd", "font-size": 9 }, `-${maxAbs.toFixed(1)}°`);
+  const bw = W / Math.max(1, jdqs.length);
+  jdqs.forEach((v, i) => {
+    const x = padL + i * bw + bw * 0.16;
+    const yv = yOf(v);
+    add("rect", { x, y: Math.min(y0, yv), width: Math.max(4, bw * 0.68), height: Math.max(1.5, Math.abs(yv - y0)), fill: v >= 0 ? "#22d3ee" : "#f59e0b", rx: 1.5 });
+    const sn = (jnames[i] || `j${i}`).replace(/^right_|^left_/, "").replace(/_joint$/, "").replace("thumb_", "th_").replace("index_", "in_").replace("middle_", "mi_").replace("ring_", "ri_").replace("little_", "li_");
+    const tx = padL + (i + 0.5) * bw, ty = padT + H + 7;
+    add("text", { x: tx, y: ty, transform: `rotate(-52 ${tx} ${ty})`, "text-anchor": "end", fill: "#8ea9bd", "font-size": 8 }, sn);
+  });
+
+  // Overlays
+  const ovBox = document.getElementById("diag-overlays");
+  const ovEntries = Object.entries(st.last_overlays || {});
+  ovBox.innerHTML = ovEntries.length
+    ? ovEntries.map(([k, p]) => {
+        const url = "/api/file?path=" + encodeURIComponent(p) + "&t=" + Date.now();
+        return `<div style="margin-bottom:8px;">
+          <div style="font-size:11px; color:var(--muted);">${k}</div>
+          <img class="overlay-thumb" src="${url}" onclick="zoomImg('${url}')">
+        </div>`;
+      }).join("")
+    : `<div style="color:var(--muted); font-size:11px;">暂无叠加图</div>`;
+}
+
+function zoomImg(url) {
+  document.getElementById("lightbox-img").src = url;
+  document.getElementById("lightbox").classList.add("show");
+}
+
+function renderPipelineSummary(st) {
+  const p = st.last_pipeline;
+  if (!p) return;
+  const box = document.getElementById("pipe-stages-box");
+  box.innerHTML = `<div style="color:${p.passed ? '#6ee7b7' : '#fca5a5'}; margin-bottom:4px;">管线 ${p.pipeline_name}: ${p.passed ? 'PASSED' : 'FAILED'}</div>`
+    + (p.stages || []).map(s => `<div style="color:${s.status === 'passed' ? '#6ee7b7' : (s.status === 'skipped' ? 'var(--muted)' : '#fca5a5')}">
+        • ${s.stage_id} [${s.kind}]: ${s.status.toUpperCase()} (${s.elapsed_s}s)
+      </div>`).join("");
+}
+
+async function pollState() {
+  try {
+    const st = await api("/api/state");
+    lastState = st;
+
+    // Pills
+    const pCam = document.getElementById("pill-cam");
+    pCam.textContent = "CAM: " + (st.camera.type === "disconnected" ? "未连接" : `${st.camera.type.toUpperCase()} ${st.camera.fps}fps`);
+    pCam.className = "pill " + (st.camera.type === "disconnected" ? "" : "pill-ok");
+
+    const pHand = document.getElementById("pill-hand");
+    if (st.hand.mode === "active") {
+      pHand.textContent = "HAND: ACTIVE MIT"; pHand.className = "pill pill-warn";
+    } else if (st.hand.mode === "passive") {
+      pHand.textContent = "HAND: PASSIVE 只读"; pHand.className = "pill pill-ok";
+    } else {
+      pHand.textContent = "HAND: 未连接"; pHand.className = "pill";
+    }
+
+    if (st.camera.has_frame && !streamActive) attachStream(true);
+    if (st.camera.type === "disconnected" && streamActive) attachStream(false);
+
+    // Offline scrubber
+    const ob = document.getElementById("offline-bar");
+    if (st.camera.offline.active) {
+      ob.classList.add("show");
+      const sl = document.getElementById("offline-slider");
+      sl.max = Math.max(0, st.camera.offline.total - 1);
+      sl.value = st.camera.offline.index;
+      document.getElementById("offline-lbl").textContent = `${st.camera.offline.index + 1}/${st.camera.offline.total} · ${st.camera.offline.pose_name}`;
+    } else {
+      ob.classList.remove("show");
+    }
+
+    // HUD & Matrix
+    document.getElementById("lbl-pool").textContent = st.pool_size;
+    document.getElementById("hud-fps").textContent = `FPS: ${st.camera.fps.toFixed(1)}`;
+    const T = st.T_base_camera;
+    document.getElementById("hud-pos").textContent = `T_bc pos: [${T.pos_m.map(v => v.toFixed(4)).join(", ")}] m`;
+    document.getElementById("hud-rpy").textContent = `RPY: [${T.euler_xyz_deg.map(v => v.toFixed(2)).join(", ")}]°`;
+    document.getElementById("hud-serial").textContent = `Serial: ${st.hand.info?.serial || "--"}`;
+    document.getElementById("mat-box").textContent = T.matrix.map(r => "[ " + r.map(v => (v >= 0 ? " " : "") + v.toFixed(6)).join(", ") + " ]").join("\n");
+
+    // Task Progress
+    const tk = st.task;
+    const pw = document.getElementById("prog-wrap");
+    const tb = document.getElementById("task-badge");
+    if (tk.running) {
+      pw.classList.add("show");
+      document.getElementById("prog-msg").textContent = tk.message;
+      document.getElementById("prog-pct").textContent = Math.round(tk.progress * 100) + "%";
+      document.getElementById("prog-fill").style.width = Math.max(5, Math.round(tk.progress * 100)) + "%";
+      tb.textContent = "● 运行中: " + tk.kind; tb.style.color = "var(--amber)";
+    } else {
+      pw.classList.remove("show");
+      tb.textContent = tk.error ? "● 上次任务失败" : "● 空闲";
+      tb.style.color = tk.error ? "var(--red)" : "var(--emerald)";
+    }
+
+    // Presets grid
+    const pg = document.getElementById("preset-grid");
+    if (pg.dataset.key !== st.active_poses_name + ":" + st.presets.length) {
+      pg.dataset.key = st.active_poses_name + ":" + st.presets.length;
+      pg.innerHTML = st.presets.map(p => `<button class="preset-btn" onclick="movePreset('${p.name}')">${p.name}</button>`).join("");
+    }
+
+    // Joints, Diagnostics, Pipeline, Logs
+    renderJointsPanel(st);
+    renderDiagnostics(st);
+    renderPipelineSummary(st);
+
+    const lb = document.getElementById("log-body");
+    const logHtml = (st.logs || []).map(l => `<div class="log-${l.level}">[${l.ts}] [${l.level}] ${l.msg}</div>`).join("");
+    if (lb.dataset.len !== String(st.logs.length) + (st.logs[st.logs.length - 1]?.msg || "")) {
+      lb.dataset.len = String(st.logs.length) + (st.logs[st.logs.length - 1]?.msg || "");
+      lb.innerHTML = logHtml;
+      lb.scrollTop = lb.scrollHeight;
+    }
+  } catch (e) { /* retry silently */ }
+}
+
+window.addEventListener("keydown", (e) => {
+  if (e.key === "Escape") {
+    const lb = document.getElementById("lightbox");
+    if (lb.classList.contains("show")) lb.classList.remove("show");
+    else triggerEstop();
+  }
+});
+
+buildExtSliders();
+refreshCatalog();
+pollState();
+setInterval(pollState, 650);
+</script>
+</body>
+</html>

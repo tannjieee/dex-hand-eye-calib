@@ -1,0 +1,56 @@
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "dex-hand-eye-calib"
+version = "0.2.0"
+description = "Markerless multi-camera SE(3) hand-eye extrinsics, N-DoF joint zero-offset (dq_0), and A-optimal closed-loop active calibration framework for dexterous hands."
+readme = "README.md"
+license = { text = "Apache-2.0" }
+requires-python = ">=3.10"
+authors = [{ name = "tannjieee" }]
+keywords = [
+    "robotics",
+    "dexterous-hand",
+    "hand-eye-calibration",
+    "joint-zero-calibration",
+    "mujoco",
+    "optimal-experimental-design",
+    "revo3",
+]
+dependencies = [
+    "numpy>=1.24",
+    "scipy>=1.10",
+    "opencv-python>=4.8",
+    "PyYAML>=6.0",
+    "mujoco>=3.1",
+    "Pillow>=10.0",
+]
+
+[project.urls]
+Homepage = "https://github.com/tannjieee/dex-hand-eye-calib"
+Repository = "https://github.com/tannjieee/dex-hand-eye-calib"
+
+[project.optional-dependencies]
+realsense = ["pyrealsense2"]
+revo3 = ["bc-revo3-sdk"]
+host = ["fastapi>=0.110", "uvicorn>=0.24"]
+dev = ["pytest>=7.0", "httpx>=0.25", "fastapi>=0.110", "uvicorn>=0.24", "ruff>=0.4"]
+
+[project.scripts]
+hand-eye-calib = "dex_hand_eye_calib.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+"dex_hand_eye_calib.host" = ["static/*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+
+[tool.ruff]
+line-length = 120
+target-version = "py310"

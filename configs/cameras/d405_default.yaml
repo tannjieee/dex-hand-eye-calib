@@ -1,0 +1,12 @@
+type: realsense
+model: D405
+serial: null
+optical_frame: d405_depth_optical_frame
+width: 640
+height: 480
+fps: 30
+range_m: [0.07, 0.50]
+crop_xywh: [0, 60, 640, 360]
+exposure_us: null
+gain: null
+white_balance: null

@@ -1,0 +1,50 @@
+name: generic_single_camera_template
+description: >
+  Minimal starter template for adapting dex_hand_eye_calib to ANY dexterous hand
+  (Revo3, Allegro, Shadow, Leap, Inspire, custom URDF/MJCF) and ANY camera plugin.
+  Copy this file, fill in your hand spec / camera / pose library, and run:
+    hand-eye-calib pipeline validate my_rig.yaml
+    hand-eye-calib pipeline run my_rig.yaml --yes-move-hand
+
+hand:
+  spec: generic_urdf_template          # or path/to/my_hand.yaml
+  driver: "my_robot_pkg.calib:make_hand_driver"   # or built-in: revo3_sdk | none
+  driver_kwargs:
+    port: /dev/ttyUSB0
+
+stages:
+  - id: safety_preflight
+    kind: safety_check
+    capture:
+      poses: /path/to/my_hand_poses.yaml
+      min_clearance_mm: 5.0
+    enforce_gates: true
+
+  - id: active_calibrate
+    kind: calibrate
+    capture:
+      source: active                   # active | passive | reuse_dataset | sim
+      camera: d405                     # or hikrobot | "my_cam_pkg.calib:make_camera"
+      camera_config: /path/to/my_camera.yaml
+      poses: /path/to/my_hand_poses.yaml
+      min_clearance_mm: 5.0
+      move_s: 1.4
+      settle_s: 0.5
+      avg_frames: 4
+    solve:
+      mode: joint_full                 # extrinsics_only | joint_full | joint_plus_scale
+      global_init: true                # zero-prior coarse init from multi-pose finger motion
+      use_depth: false                 # enable only for unbiased active depth sensors
+      run_ablations: true
+      check_repeatability: true
+    gates:
+      max_train_palm_med_px: 1.5
+      max_train_fing_med_px: 1.8
+      max_val_fing_med_px: 2.0
+      max_cond_ext: 400.0
+      max_radial_bias_px: 0.4
+      max_under_observed_joints: 0
+    enforce_gates: true
+    exports:
+      - exporter: standard_report
+        target: ./calibrated_output

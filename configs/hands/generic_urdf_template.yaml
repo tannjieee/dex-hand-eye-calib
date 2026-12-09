@@ -1,0 +1,43 @@
+# Template for onboarding any N-DoF dexterous hand (URDF or MJCF) into dex_hand_eye_calib.
+# Copy this file, fill in your model_path, base_frame, joints, and limits, then pass `--hand path/to/your_hand.yaml`.
+name: my_custom_hand
+side: right  # right | left | neutral
+model_path: /absolute/path/to/hand.urdf  # Supports both .urdf and .xml (MJCF)
+base_frame: palm_link
+palm_pivot_base_m: [0.0, 0.0, 0.05]  # Center of palm/workspace in base_frame (meters)
+thumb_palm_guard_type: null
+
+canonical_joint_names:
+  - thumb_j0
+  - thumb_j1
+  - index_j0
+  - index_j1
+
+# Optional: if your hardware SDK uses a different channel order or flipped joint signs
+# hw_joint_names: [index_j0, index_j1, thumb_j0, thumb_j1]
+joint_signs: [1, 1, 1, 1]
+
+finger_groups:
+  - name: thumb
+    joints: [thumb_j0, thumb_j1]
+  - name: index
+    joints: [index_j0, index_j1]
+
+hw_limits_deg:
+  - [-20.0, 90.0]
+  - [-10.0, 90.0]
+  - [-20.0, 90.0]
+  - [-10.0, 90.0]
+
+open_pose_deg: [10.0, 5.0, 5.0, 5.0]
+
+# For single-color/single-material hands, leave matte patterns empty;
+# the solver automatically uses outer silhouettes and foreground occluding contours.
+semantic_rules:
+  visual_geom_groups: [0, 2]
+  excluded_body_patterns: ["^wrist_mount_link$"]
+  palm_body_patterns: ["^palm_link$"]
+  palm_matte_body_patterns: []
+  finger_matte_body_patterns: []
+  finger_matte_geom_patterns: []
+  seam_polarity: 0

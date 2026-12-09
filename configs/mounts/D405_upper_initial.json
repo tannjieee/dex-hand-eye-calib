@@ -1,0 +1,41 @@
+{
+  "source": {
+    "model": "D405",
+    "status": "nominal_cad_prior",
+    "mount": "V12_upper"
+  },
+  "parent_frame": "right_hand_base_link",
+  "optical_frame": "d405_depth_optical_frame",
+  "transforms": {
+    "T_base_camera": {
+      "units": "m",
+      "convention": "points in depth optical frame to right_hand_base_link",
+      "matrix": [
+        [
+          0.0,
+          -0.31564903694710245,
+          -0.9488760116444965,
+          0.314198767109173
+        ],
+        [
+          0.7071067811865475,
+          -0.6709566623390689,
+          0.22319757450029926,
+          -0.030382918922466768
+        ],
+        [
+          -0.7071067811865475,
+          -0.6709566623390689,
+          0.22319757450029926,
+          0.027373561958383686
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    }
+  }
+}

@@ -1,0 +1,122 @@
+name: revo3_left
+side: left
+model_path: ../../assets/revo3_left/mjcf/revo3_left.xml
+base_frame: left_hand_base_link
+palm_pivot_base_m: [0.015, 0.0, 0.060]
+thumb_palm_guard_type: revo3_left_sdf
+
+canonical_joint_names:
+  - left_thumb_CMP_joint
+  - left_thumb_CMR_joint
+  - left_thumb_MCP_joint
+  - left_thumb_PIP_joint
+  - left_thumb_DIP_joint
+  - left_index_MPR_joint
+  - left_index_MCP_joint
+  - left_index_PIP_joint
+  - left_index_DIP_joint
+  - left_middle_MPR_joint
+  - left_middle_MCP_joint
+  - left_middle_PIP_joint
+  - left_middle_DIP_joint
+  - left_ring_MPR_joint
+  - left_ring_MCP_joint
+  - left_ring_PIP_joint
+  - left_ring_DIP_joint
+  - left_little_MPR_joint
+  - left_little_MCP_joint
+  - left_little_PIP_joint
+  - left_little_DIP_joint
+
+hw_joint_names:
+  - left_little_MPR_joint
+  - left_little_MCP_joint
+  - left_little_PIP_joint
+  - left_little_DIP_joint
+  - left_ring_MPR_joint
+  - left_ring_MCP_joint
+  - left_ring_PIP_joint
+  - left_ring_DIP_joint
+  - left_middle_MPR_joint
+  - left_middle_MCP_joint
+  - left_middle_PIP_joint
+  - left_middle_DIP_joint
+  - left_index_MPR_joint
+  - left_index_MCP_joint
+  - left_index_PIP_joint
+  - left_index_DIP_joint
+  - left_thumb_MCP_joint
+  - left_thumb_PIP_joint
+  - left_thumb_DIP_joint
+  - left_thumb_CMP_joint
+  - left_thumb_CMR_joint
+
+joint_signs: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]
+
+finger_groups:
+  - name: thumb
+    joints: [left_thumb_CMP_joint, left_thumb_CMR_joint, left_thumb_MCP_joint, left_thumb_PIP_joint, left_thumb_DIP_joint]
+  - name: index
+    joints: [left_index_MPR_joint, left_index_MCP_joint, left_index_PIP_joint, left_index_DIP_joint]
+  - name: middle
+    joints: [left_middle_MPR_joint, left_middle_MCP_joint, left_middle_PIP_joint, left_middle_DIP_joint]
+  - name: ring
+    joints: [left_ring_MPR_joint, left_ring_MCP_joint, left_ring_PIP_joint, left_ring_DIP_joint]
+  - name: little
+    joints: [left_little_MPR_joint, left_little_MCP_joint, left_little_PIP_joint, left_little_DIP_joint]
+
+hw_limits_deg:
+  - [0.0, 110.0]
+  - [-24.0, 81.0]
+  - [-4.0, 75.0]
+  - [-10.0, 88.0]
+  - [-9.0, 95.0]
+  - [-10.0, 30.0]
+  - [-5.0, 90.0]
+  - [-8.0, 90.0]
+  - [-18.0, 90.0]
+  - [-20.0, 25.0]
+  - [-5.0, 90.0]
+  - [-8.0, 90.0]
+  - [-18.0, 90.0]
+  - [-25.0, 20.0]
+  - [-5.0, 90.0]
+  - [-8.0, 90.0]
+  - [-18.0, 90.0]
+  - [-30.0, 10.0]
+  - [-5.0, 90.0]
+  - [-8.0, 90.0]
+  - [-18.0, 90.0]
+
+open_pose_rad:
+  - 0.55
+  - 0.25
+  - 0.15
+  - 0.15
+  - 0.15
+  - 0.05
+  - 0.15
+  - 0.15
+  - 0.10
+  - 0.00
+  - 0.15
+  - 0.15
+  - 0.10
+  - -0.05
+  - 0.15
+  - 0.15
+  - 0.10
+  - -0.10
+  - 0.15
+  - 0.15
+  - 0.10
+
+semantic_rules:
+  visual_geom_groups: [2]
+  excluded_body_patterns: ["^left_hand_base_link$"]
+  palm_body_patterns: ["^left_hand_base_link$", "^left_palm_.*$"]
+  palm_matte_body_patterns: ["^left_palm_rubber_link$", "^left_palm_touch_link$"]
+  finger_matte_body_patterns: [".*rubber.*", ".*touch.*"]
+  finger_matte_geom_patterns: [".*DIP_link.*visual_0$"]
+  seam_polarity: 1
+  ignore_geom_patterns: [".*fingertip_\\d+.*", ".*fingerpad_\\d+.*"]

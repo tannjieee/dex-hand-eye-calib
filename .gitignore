@@ -1,0 +1,30 @@
+# Byte-compiled / cache
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+
+# Packaging / virtualenvs
+build/
+dist/
+*.egg-info/
+.eggs/
+.venv*/
+venv/
+
+# Runtime calibration outputs & backups
+runs/
+exports/
+calib_capture_*/
+closed_loop_*/
+pipeline_*/
+calib_studio_exports/
+*.bak_*
+*.tmp
+
+# OS / Editor
+.DS_Store
+.idea/
+.vscode/

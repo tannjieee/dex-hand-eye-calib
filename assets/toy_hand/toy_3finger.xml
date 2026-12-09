@@ -1,0 +1,56 @@
+<mujoco model="toy_3finger_6dof">
+  <compiler angle="radian" autolimits="true" />
+  <worldbody>
+    <body name="palm_base_link" pos="0 0 0">
+      <geom name="palm_shell" type="box" size="0.012 0.038 0.042" pos="0.012 0 0.042" rgba="0.86 0.88 0.92 1" group="2" />
+      <geom name="palm_shell_col" type="box" size="0.012 0.038 0.042" pos="0.012 0 0.042" group="3" />
+      <body name="palm_rubber_link" pos="0.0255 0 0.042">
+        <geom name="palm_pad" type="box" size="0.002 0.026 0.028" rgba="0.30 0.32 0.36 1" group="2" />
+      </body>
+
+      <body name="thumb_mcp_link" pos="0.020 0.044 0.034">
+        <joint name="thumb_mcp_joint" axis="0.15 0.65 0.74" range="-0.25 1.35" stiffness="0.05" damping="0.01" />
+        <geom name="thumb_prox_vis" type="capsule" fromto="0 0 0 0.014 0.014 0.034" size="0.009" rgba="0.84 0.86 0.90 1" group="2" />
+        <geom name="thumb_prox_col" type="capsule" fromto="0 0 0 0.014 0.014 0.034" size="0.009" group="3" />
+        <body name="thumb_dip_link" pos="0.014 0.014 0.034">
+          <joint name="thumb_dip_joint" axis="0 0.85 -0.52" range="-0.20 1.35" stiffness="0.04" damping="0.01" />
+          <geom name="thumb_dist_vis" type="capsule" fromto="0 0 0 0.010 0.006 0.030" size="0.008" rgba="0.36 0.38 0.43 1" group="2" />
+          <geom name="thumb_dist_col" type="capsule" fromto="0 0 0 0.010 0.006 0.030" size="0.008" group="3" />
+          <site name="thumb_tip" pos="0.010 0.006 0.030" size="0.002" />
+        </body>
+      </body>
+
+      <body name="index_mcp_link" pos="0.012 0.024 0.088">
+        <joint name="index_mcp_joint" axis="0 1 0.08" range="-0.20 1.45" stiffness="0.05" damping="0.01" />
+        <geom name="index_prox_vis" type="capsule" fromto="0 0 0 0 0 0.040" size="0.0085" rgba="0.84 0.86 0.90 1" group="2" />
+        <geom name="index_prox_col" type="capsule" fromto="0 0 0 0 0 0.040" size="0.0085" group="3" />
+        <body name="index_dip_link" pos="0 0 0.040">
+          <joint name="index_dip_joint" axis="0 1 0.08" range="-0.20 1.45" stiffness="0.04" damping="0.01" />
+          <geom name="index_dist_vis" type="capsule" fromto="0 0 0 0 0 0.032" size="0.0075" rgba="0.36 0.38 0.43 1" group="2" />
+          <geom name="index_dist_col" type="capsule" fromto="0 0 0 0 0 0.032" size="0.0075" group="3" />
+          <site name="index_tip" pos="0 0 0.032" size="0.002" />
+        </body>
+      </body>
+
+      <body name="middle_mcp_link" pos="0.012 -0.024 0.088">
+        <joint name="middle_mcp_joint" axis="0 1 -0.08" range="-0.20 1.45" stiffness="0.05" damping="0.01" />
+        <geom name="middle_prox_vis" type="capsule" fromto="0 0 0 0 0 0.042" size="0.0085" rgba="0.84 0.86 0.90 1" group="2" />
+        <geom name="middle_prox_col" type="capsule" fromto="0 0 0 0 0 0.042" size="0.0085" group="3" />
+        <body name="middle_dip_link" pos="0 0 0.042">
+          <joint name="middle_dip_joint" axis="0 1 -0.08" range="-0.20 1.45" stiffness="0.04" damping="0.01" />
+          <geom name="middle_dist_vis" type="capsule" fromto="0 0 0 0 0 0.032" size="0.0075" rgba="0.36 0.38 0.43 1" group="2" />
+          <geom name="middle_dist_col" type="capsule" fromto="0 0 0 0 0 0.032" size="0.0075" group="3" />
+          <site name="middle_tip" pos="0 0 0.032" size="0.002" />
+        </body>
+      </body>
+    </body>
+  </worldbody>
+  <actuator>
+    <position name="act_th_mcp" joint="thumb_mcp_joint" kp="2.5" kv="0.15" ctrlrange="-0.25 1.35" />
+    <position name="act_th_dip" joint="thumb_dip_joint" kp="2.0" kv="0.12" ctrlrange="-0.20 1.35" />
+    <position name="act_ix_mcp" joint="index_mcp_joint" kp="2.5" kv="0.15" ctrlrange="-0.20 1.45" />
+    <position name="act_ix_dip" joint="index_dip_joint" kp="2.0" kv="0.12" ctrlrange="-0.20 1.45" />
+    <position name="act_mi_mcp" joint="middle_mcp_joint" kp="2.5" kv="0.15" ctrlrange="-0.20 1.45" />
+    <position name="act_mi_dip" joint="middle_dip_joint" kp="2.0" kv="0.12" ctrlrange="-0.20 1.45" />
+  </actuator>
+</mujoco>

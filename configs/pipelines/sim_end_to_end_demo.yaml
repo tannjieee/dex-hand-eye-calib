@@ -1,0 +1,79 @@
+name: sim_end_to_end_demo
+description: >
+  Hardware-free 3-stage simulated dual-camera calibration pipeline demonstrating:
+  (1) MuJoCo collision safety preflight,
+  (2) High-res camera 27-DoF joint_full (extrinsics + joint zeros),
+  (3) Close-range camera extrinsics_only automatically inheriting @stage:cam_highres.dq_0,
+  with declarative quality gates at every stage.
+
+hand:
+  spec: revo3_right
+  driver: none
+
+stages:
+  - id: preflight_safety
+    kind: safety_check
+    description: Offline MuJoCo self-collision clearance verification across the pose sequence.
+    capture:
+      poses: revo3_right_zeros_24
+      min_clearance_mm: 5.0
+    enforce_gates: true
+
+  - id: cam_highres_joint_zeros
+    kind: calibrate
+    description: Simulated high-res camera solving 6-DoF extrinsics + 21-DoF dq_0 jointly.
+    capture:
+      source: sim
+      poses: revo3_right_zeros_24
+      min_clearance_mm: 5.0
+      sim:
+        width: 480
+        height: 360
+        fx: 420.0
+        fy: 420.0
+        cam_pos_m: [0.34, -0.05, 0.24]
+        dq_gt_range_deg: 2.0
+        include_depth: true
+        seed: 42
+        max_poses: 10
+    solve:
+      mode: joint_full
+      use_depth: true
+      depth_weight: 0.25
+      run_ablations: false
+      check_repeatability: false
+    gates:
+      max_train_palm_med_px: 1.5
+      max_train_fing_med_px: 1.5
+      max_cond_ext: 500.0
+      max_under_observed_joints: 0
+    enforce_gates: true
+
+  - id: cam_closeup_extrinsics
+    kind: calibrate
+    description: Simulated close-range camera inheriting dq_0 from cam_highres_joint_zeros.
+    capture:
+      source: sim
+      poses: revo3_right_d405_8
+      min_clearance_mm: 5.0
+      sim:
+        width: 480
+        height: 360
+        fx: 320.0
+        fy: 320.0
+        cam_pos_m: [0.22, -0.06, 0.02]
+        dq_gt_range_deg: 2.0
+        include_depth: false
+        seed: 42
+        max_poses: 8
+    solve:
+      mode: extrinsics_only
+      init_zeros: "@stage:cam_highres_joint_zeros.dq_0"
+      use_depth: false
+      run_ablations: false
+      check_repeatability: false
+    gates:
+      max_train_palm_med_px: 1.5
+      max_train_fing_med_px: 1.5
+      max_cond_ext: 500.0
+    enforce_gates: true

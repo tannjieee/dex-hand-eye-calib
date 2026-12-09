@@ -1,0 +1,48 @@
+name: toy_3finger_6dof
+side: neutral
+model_path: ../../assets/toy_hand/toy_3finger.xml
+base_frame: palm_base_link
+palm_pivot_base_m: [0.015, 0.0, 0.055]
+thumb_palm_guard_type: null
+
+canonical_joint_names:
+  - thumb_mcp_joint
+  - thumb_dip_joint
+  - index_mcp_joint
+  - index_dip_joint
+  - middle_mcp_joint
+  - middle_dip_joint
+
+joint_signs: [1, 1, 1, 1, 1, 1]
+
+finger_groups:
+  - name: thumb
+    joints: [thumb_mcp_joint, thumb_dip_joint]
+  - name: index
+    joints: [index_mcp_joint, index_dip_joint]
+  - name: middle
+    joints: [middle_mcp_joint, middle_dip_joint]
+
+hw_limits_deg:
+  - [-12.0, 75.0]
+  - [-10.0, 75.0]
+  - [-10.0, 80.0]
+  - [-10.0, 80.0]
+  - [-10.0, 80.0]
+  - [-10.0, 80.0]
+
+open_pose_deg: [12.0, 10.0, 10.0, 10.0, 10.0, 10.0]
+
+tip_site_names:
+  - thumb_tip
+  - index_tip
+  - middle_tip
+
+semantic_rules:
+  visual_geom_groups: [2]
+  excluded_body_patterns: []
+  palm_body_patterns: ["^palm_base_link$", "^palm_rubber_link$"]
+  palm_matte_body_patterns: ["^palm_rubber_link$"]
+  finger_matte_body_patterns: [".*_dip_link$"]
+  finger_matte_geom_patterns: []
+  seam_polarity: 1

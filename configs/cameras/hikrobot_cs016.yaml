@@ -1,0 +1,26 @@
+type: hikrobot_mvs
+optical_frame: hikrobot_optical_frame
+sensor:
+  full_width: 1440
+  full_height: 1080
+roi:
+  offset_x: 0
+  offset_y: 0
+  width: 1440
+  height: 1080
+intrinsics:
+  fx: 3504.711999
+  fy: 3503.690161
+  cx: 719.191471
+  cy: 566.281187
+distortion:
+  k1: -0.06463624
+  k2: 0.27327616
+  p1: 5.728e-05
+  p2: -0.00012756
+  k3: -2.48874097
+capture:
+  exposure_time: 7000.0
+  gain: 9.0
+  gamma: 0.85
+  frame_rate: 30.0
